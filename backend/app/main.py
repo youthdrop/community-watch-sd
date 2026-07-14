@@ -13,7 +13,7 @@ from .services import check_san_diego_boundary, reverse_geocode
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Community Watch SD API", version="0.1.0")
+app = FastAPI(title="Community Watch SD API", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,

@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/PinMap.tsx","./src/PublicReport.tsx","./src/StaffDashboard.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/PinMap.tsx","./src/PublicReport.tsx","./src/StaffDashboard.tsx","./src/StaffMap.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts"],"version":"5.9.3"}
