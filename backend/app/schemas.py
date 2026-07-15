@@ -1,9 +1,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
-from .models import AlertStatus
+from .models import AlertStatus, SpecialistAvailability
 
 Category = Literal[
     "traffic_stop",
@@ -53,6 +53,34 @@ class AlertOut(BaseModel):
     status: AlertStatus
     assigned_to: str | None
     staff_note: str | None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class SpecialistCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr | None = None
+    role: str = Field(default="Police Accountability Specialist", min_length=2, max_length=80)
+    availability: SpecialistAvailability = SpecialistAvailability.AVAILABLE
+
+
+class SpecialistUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    email: EmailStr | None = None
+    role: str | None = Field(default=None, min_length=2, max_length=80)
+    availability: SpecialistAvailability | None = None
+    active: bool | None = None
+
+
+class SpecialistOut(BaseModel):
+    id: int
+    name: str
+    email: str | None
+    role: str
+    availability: SpecialistAvailability
+    active: bool
     created_at: datetime
     updated_at: datetime
 

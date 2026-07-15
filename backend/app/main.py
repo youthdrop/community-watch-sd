@@ -5,10 +5,13 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .database import Base, engine, get_db
-from .models import AlertStatus, PresenceAlert
+from .models import AlertStatus, PresenceAlert, Specialist
 from .notifications import send_new_alert_email
 from .realtime import manager
-from .schemas import AlertCreate, AlertOut, AlertUpdate, LocationCheckRequest, LocationCheckResponse
+from .schemas import (
+    AlertCreate, AlertOut, AlertUpdate, LocationCheckRequest, LocationCheckResponse,
+    SpecialistCreate, SpecialistOut, SpecialistUpdate,
+)
 from .services import check_san_diego_boundary, reverse_geocode
 
 Base.metadata.create_all(bind=engine)
@@ -114,6 +117,38 @@ async def update_alert(alert_id: int, payload: AlertUpdate, db: Session = Depend
     db.refresh(alert)
     await manager.broadcast({"type": "alert.updated", "alert": AlertOut.model_validate(alert).model_dump(mode="json")})
     return alert
+
+
+@app.get("/staff/specialists", response_model=list[SpecialistOut], dependencies=[Depends(require_staff)])
+def list_specialists(include_inactive: bool = False, db: Session = Depends(get_db)) -> list[Specialist]:
+    statement = select(Specialist).order_by(Specialist.active.desc(), Specialist.name.asc())
+    if not include_inactive:
+        statement = statement.where(Specialist.active.is_(True))
+    return list(db.scalars(statement).all())
+
+
+@app.post("/staff/specialists", response_model=SpecialistOut, status_code=201, dependencies=[Depends(require_staff)])
+async def create_specialist(payload: SpecialistCreate, db: Session = Depends(get_db)) -> Specialist:
+    specialist = Specialist(**payload.model_dump())
+    db.add(specialist)
+    db.commit()
+    db.refresh(specialist)
+    await manager.broadcast({"type": "specialist.created", "specialist": SpecialistOut.model_validate(specialist).model_dump(mode="json")})
+    return specialist
+
+
+@app.patch("/staff/specialists/{specialist_id}", response_model=SpecialistOut, dependencies=[Depends(require_staff)])
+async def update_specialist(specialist_id: int, payload: SpecialistUpdate, db: Session = Depends(get_db)) -> Specialist:
+    specialist = db.get(Specialist, specialist_id)
+    if not specialist:
+        raise HTTPException(status_code=404, detail="Specialist not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(specialist, field, value)
+    db.add(specialist)
+    db.commit()
+    db.refresh(specialist)
+    await manager.broadcast({"type": "specialist.updated", "specialist": SpecialistOut.model_validate(specialist).model_dump(mode="json")})
+    return specialist
 
 
 @app.websocket("/ws/staff/alerts")
