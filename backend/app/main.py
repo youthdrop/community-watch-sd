@@ -86,7 +86,7 @@ async def create_alert(payload: AlertCreate, background_tasks: BackgroundTasks, 
         latitude=alert.latitude,
         longitude=alert.longitude,
         category=getattr(alert.category, "value", alert.category) if alert.category else None,
-        unit_count=alert.unit_count.value if alert.unit_count else None,
+        unit_count=getattr(alert.unit_count, "value", alert.unit_count) if alert.unit_count else None,
         note=alert.note,
         created_at=alert.created_at.isoformat(),
     )
