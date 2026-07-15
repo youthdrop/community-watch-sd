@@ -2,6 +2,20 @@ export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 export type AlertStatus = "new" | "assigned" | "en_route" | "on_scene" | "closed";
 
+
+export type SpecialistAvailability = "available" | "busy" | "off_duty";
+
+export interface SpecialistRecord {
+  id: number;
+  name: string;
+  email: string | null;
+  role: string;
+  availability: SpecialistAvailability;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AlertRecord {
   id: number;
   latitude: number;
@@ -58,10 +72,36 @@ export async function updateAlert(key: string, id: number, payload: Record<strin
   return parseResponse<AlertRecord>(response);
 }
 
+
+export async function getSpecialists(key: string) {
+  const response = await fetch(`${API_URL}/staff/specialists`, { headers: { "X-Staff-Key": key } });
+  return parseResponse<SpecialistRecord[]>(response);
+}
+
+export async function createSpecialist(key: string, payload: Record<string, unknown>) {
+  const response = await fetch(`${API_URL}/staff/specialists`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Staff-Key": key },
+    body: JSON.stringify(payload),
+  });
+  return parseResponse<SpecialistRecord>(response);
+}
+
+export async function updateSpecialist(key: string, id: number, payload: Record<string, unknown>) {
+  const response = await fetch(`${API_URL}/staff/specialists/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", "X-Staff-Key": key },
+    body: JSON.stringify(payload),
+  });
+  return parseResponse<SpecialistRecord>(response);
+}
+
 export type StaffSocketEvent =
   | { type: "connected" }
   | { type: "alert.created"; alert: AlertRecord }
-  | { type: "alert.updated"; alert: AlertRecord };
+  | { type: "alert.updated"; alert: AlertRecord }
+  | { type: "specialist.created"; specialist: SpecialistRecord }
+  | { type: "specialist.updated"; specialist: SpecialistRecord };
 
 export function getStaffWebSocketUrl(key: string) {
   const url = new URL(API_URL);
